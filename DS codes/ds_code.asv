@@ -1,0 +1,74 @@
+% Define the stabilizer matrix S and error vector e over GF(4)
+alpha = gf(2, 2); % Define alpha as a root of 1 + x + x^2 in GF(4)
+n = 5; % Length of the code
+S = [1 alpha alpha 1 0;
+     0 1 alpha alpha 1;
+     1 0 1 alpha alpha;
+     alpha 1 0 1 alpha;
+     ];
+
+m = size(S, 1);
+A = [1 1 0;
+     0 1 1;
+     1 0 1;
+     1 1 1
+     ];
+r = size(A, 2);
+H_ds = [S, eye(m), zeros(m, r); A' * S, zeros(r, m), eye(r)];
+
+% Define elements in GF(4)
+alpha_squared = gf(3, 2); % Explicitly define alpha^2
+elements = [1, alpha, alpha_squared]; % Define elements correctly
+
+% Initialize matrices for single X, Z, Y errors
+matrix1 = gf(zeros(n + m + r, n), 2); % Single X errors (1)
+matrix2 = gf(zeros(n + m + r, n), 2); % Single Z errors (alpha)
+matrix3 = gf(zeros(n + m + r, n), 2); % Single Y errors (alpha^2)
+matrix4 = zeros(n+m+r, m+r); % Single bit measurement errors 
+% Set the corresponding elements in each row
+for i = 1:n
+    matrix1(i, i) = elements(1); % Set position to 1 for X error
+    matrix2(i, i) = elements(2); % Set position to alpha for Z error
+    matrix3(i, i) = elements(3); % Set position to alpha^2 for Y error
+end
+
+error_matrix = [matrix1, matrix2, matrix3];
+syndrome_matrix = zeros(m + r, size(error_matrix, 2)); % Initialize syndrome matrix
+
+% Compute the syndromes for each error vector in error_matrix
+for i = 1:size(error_matrix, 2)
+    syndrome_matrix(:, i) = computeSyndrome(error_matrix(:, i), H_ds, n, m, r); % Call your function
+end    
+
+for i = n+1: n+m+r
+    matrix4()
+end    
+% Display the syndrome matrix
+disp('Syndrome Matrix over GF(2):');
+disp(syndrome_matrix);
+
+% Your version of the computeSyndrome function
+function syndrome = computeSyndrome(e, S, n, m, r)
+    syndrome = zeros(size(S, 1), 1); % Initialize syndrome as a binary vector
+
+    % Symplectic inner product over GF(4) for the first part
+    for i = 1:size(S, 1) % Loop over each row of S
+        temp = 0; % Initialize temp for symplectic product
+        for j = 1:n   % Loop over each element in row i for GF(4) part
+            if S(i, j) ~= 0 && e(j) ~= 0 && S(i, j) ~= e(j)
+                % Assuming we are doing a symplectic product
+                temp = temp + 1; 
+            end    
+        end
+        
+        % Dot product over GF(2) for the second part
+        for k = n+1:m+r
+           if(S(i, j) == 1 && e(j) == 1)
+            temp = temp + 1;
+           end 
+        end
+        syndrome(i) = mod(temp, 2); % Assign computed syndrome for row i
+    end
+end
+
+
